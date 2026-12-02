@@ -118,6 +118,10 @@ public final class KBClient {
 
     /** TR을 호출하고 정리된 dataBody를 돌려줍니다. 엔드포인트는 /api/v1/{TR코드 소문자}. */
     public Map<String, Object> call(String trCode, Map<String, ?> dataBody) throws IOException {
+        return BrokerMetrics.call("kb", () -> callOnce(trCode, dataBody));
+    }
+
+    private Map<String, Object> callOnce(String trCode, Map<String, ?> dataBody) throws IOException {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("dataHeader", dataHeader());
         request.put("dataBody", dataBody == null ? new LinkedHashMap<>() : dataBody);

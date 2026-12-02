@@ -17,6 +17,20 @@ import org.junit.jupiter.api.Test;
 
 class MonitorTest {
 
+    /** readiness: 첫 refresh가 끝나기 전 OUT_OF_SERVICE, 끝나면 KB가 전부 실패해도 UP (휴장일·장애에도 Ready) */
+    @Test
+    void healthUpAfterFirstRefreshEvenIfAllFail() throws Exception {
+        Path dir = Files.createTempDirectory("monitor");
+        Chart chart = new Chart(null, dir.resolve("recent_searches.txt"));
+        Monitor monitor = new Monitor(chart, new MonitorQuotes(Sqlite.jdbc(dir.resolve("kb.db"))),
+                (m, c, x) -> { throw new IOException("KB 끊김"); },
+                (tr, body) -> { throw new IOException("KB 끊김"); });
+        QuoteCacheHealth health = new QuoteCacheHealth(monitor);
+        assertEquals("OUT_OF_SERVICE", health.health().getStatus().getCode());
+        monitor.refreshQuietly();
+        assertEquals("UP", health.health().getStatus().getCode());
+    }
+
     /** 저장·실패 기록·빠진 종목 삭제 (monitor.py 자체 점검과 같은 경우). */
     @Test
     @SuppressWarnings("unchecked")

@@ -51,8 +51,20 @@ kubectl -n monitoring port-forward svc/mon-grafana 3000:80   # admin / kubectl -
 | GC 시간 | `rate(jvm_gc_pause_seconds_sum{namespace="trader"}[5m])` |
 | HTTP p95 | `histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket{namespace="trader"}[5m])))` |
 | 재시작 | `kube_pod_container_status_restarts_total{namespace="trader"}` |
+| 증권사 API p95 | `histogram_quantile(0.95, sum by (le, broker) (rate(trader_broker_call_seconds_bucket{namespace="trader"}[5m])))` |
+| 증권사 API 오류율 | `sum by (broker) (rate(trader_broker_call_seconds_count{result="error"}[5m])) / sum by (broker) (rate(trader_broker_call_seconds_count[5m]))` |
+| 마지막 성공 뒤 경과 | `max by (broker) (trader_broker_last_ok_age_seconds)` |
+| 주문 결과 | `sum by (side, result, resend) (increase(trader_order_total[1h]))` |
 
-시세 수집 지연·주문 시도/성공 수는 아직 메트릭이 없습니다 (코드에 `MeterRegistry` 카운터·타이머를 넣어야 함).
+서비스 메트릭 (`spring-app/.../BrokerMetrics.java`):
+
+- `trader.broker.call{broker=kb|toss, result=ok|error}`: 증권사 API 호출 한 번(KB TR, 토스 조회·주문)의 시간. 시세만이 아니라 모든 호출입니다.
+- `trader.broker.last.ok.age{broker}`: 마지막 성공 뒤 지난 초 (시세가 끊겼는지).
+- `trader.order{side, result=accepted|rejected|no_response, resend}`: 주문. `resend=true`는 응답을 못 받아 **같은 멱등 키**로 다시 보낸 주문이라 두 번 체결되지 않습니다.
+
+## readiness
+
+`/actuator/health/readiness` = Spring 기본 상태 + `quoteCache`(시세 캐시 `Monitor`의 첫 적재 시도가 끝났는가). 성공이 아니라 **끝남** 기준이라 휴장일·KB 장애·키 오류에도 Ready가 됩니다 (키가 틀려도 약 50초). liveness에는 넣지 않아 적재가 늦어도 재시작되지 않습니다. Jetson `deploy.sh`도 이 주소로 배포 성공을 판정합니다.
 
 ## 4. 실험 결과
 

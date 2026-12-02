@@ -84,6 +84,10 @@ final class TossClient implements Trader.Api {
     }
 
     private Object call(String method, String pathAndQuery, String json, boolean account) throws IOException {
+        return BrokerMetrics.call("toss", () -> callOnce(method, pathAndQuery, json, account));
+    }
+
+    private Object callOnce(String method, String pathAndQuery, String json, boolean account) throws IOException {
         for (boolean retry : new boolean[]{true, false}) {
             Map<String, String> headers = new LinkedHashMap<>();
             headers.put("Authorization", "Bearer " + accessToken());

@@ -1,5 +1,7 @@
 # KB증권 OpenAPI 샘플 (Python)
 
+- **Docker · k3s 배포와 모니터링:** [k8s/README.md](k8s/README.md) — replicas 1 + Recreate로 중복 주문 방지, readiness로 준비된 파드만 투입, Prometheus · Grafana
+
 [kbsecurities/kb-openapi](https://github.com/kbsecurities/kb-openapi)의 `example/python` 호출 방식을 따라 만든 시세 조회 예제입니다.
 
 ## 파일

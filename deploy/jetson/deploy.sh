@@ -1,6 +1,6 @@
 #!/bin/sh
 # Jetson 배포 (GitHub Actions self-hosted runner가 실행, 손으로 실행해도 됨):
-#   테스트 -> 빌드(run.sh prepare) -> (서비스 파일이 바뀌었으면 설치) -> 서비스 재시작 -> 9080 readiness UP 확인 (준비 전·DOWN이면 503이라 curl -f가 실패). 테스트·빌드가 실패하면 재시작하지 않아 기존 서버가 그대로 돕니다.
+#   테스트 -> 빌드(run.sh prepare) -> (서비스 파일이 바뀌었으면 설치) -> 서비스 재시작 -> 9080 readiness UP 확인 (시세 캐시 첫 적재 전·DOWN이면 503이라 curl -f가 실패). 테스트·빌드가 실패하면 재시작하지 않아 기존 서버가 그대로 돕니다.
 # git pull은 워크플로가 먼저 합니다 (손으로 할 때: git pull --ff-only 뒤 이 스크립트).
 set -eu
 DIR=/home/jetson/yang/MyProject_Yang_01

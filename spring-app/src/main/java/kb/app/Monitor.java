@@ -32,6 +32,7 @@ import org.springframework.stereotype.Service;
  * 화면이 열릴 때마다 지수·추가 종목의 일봉을 KB에서 하나씩 받으면 수 초 걸려, 5분마다 미리 받아
  * SQLite(kb.db)의 monitor_quotes 테이블에 저장해 두고 화면은 저장된 값을 바로 받습니다 (GET /api/monitor-quotes).
  * 종목 목록이 바뀌면(POST /api/monitor) 다음 5분을 기다리지 않고 곧바로 다시 받습니다 (@Async).
+ * 첫 refresh가 끝났는지(loaded)를 readiness 헬스 "quoteCache"(QuoteCacheHealth)가 봅니다.
  */
 @Service
 class Monitor {
@@ -43,6 +44,8 @@ class Monitor {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping()
             .setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE).create();
     private static final java.lang.reflect.Type MAP = new TypeToken<Map<String, Object>>() { }.getType();
+    // 첫 refresh 시도가 끝났는가. 성공이 아니라 '끝남' 기준: 휴장일·KB 장애·키 오류에도 Ready가 되게 (안 그러면 파드가 영영 Ready 안 됨)
+    private volatile boolean loaded;
 
     // 지수 히트맵 칸. KB OpenAPI에 지수 시세가 없어 추종 ETF로 봄 (Trader INDEX와 같은 방식)
     // ponytail: 지수 대신 추종 ETF. 정확한 지수 값이 필요하면 KB 지수 시세 TR로 바꿀 것
@@ -256,7 +259,14 @@ class Monitor {
             refresh();
         } catch (Exception e) {  // DB·네트워크 오류여도 다음에 다시
             log.warn("[모니터] 시세 저장 실패: {}: {}", e.getClass().getSimpleName(), e.getMessage());
+        } finally {
+            loaded = true;
         }
+    }
+
+    /** 시작 뒤 첫 시세 적재 시도가 끝났는가 (QuoteCacheHealth) */
+    public boolean loaded() {
+        return loaded;
     }
 
     /** 종목 목록이 바뀜 (POST /api/monitor): 다음 5분을 기다리지 않고 곧바로 다시 받음. 응답은 기다리지 않음 */

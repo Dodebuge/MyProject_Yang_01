@@ -1427,13 +1427,16 @@ class Trader {
         trace(m, (resend ? "주문 다시 보냄 (응답을 못 받았던 주문, 같은 키라 두 번 체결 안 됨): " : "주문 요청: ") + what);
         try {
             Map<String, Object> r = map(api.post("/api/v1/orders", body, true));
+            BrokerMetrics.order(side, resend, "accepted");
             trace(m, "주문 접수: " + what + " -> 주문번호 " + r.get("orderId"));
             return r;
         } catch (TossClient.TossApiException e) {
+            BrokerMetrics.order(side, resend, "rejected");
             trace(m, "주문 거절: " + what + " -> " + e.getMessage()
                     + (e.status == 409 || e.status >= 500 ? " (잠시 뒤 같은 키로 다시)" : ""));
             throw e;
         } catch (IOException e) {
+            BrokerMetrics.order(side, resend, "no_response");
             trace(m, "주문 응답 없음: " + what + " -> " + e.getClass().getSimpleName() + ": " + e.getMessage() + " (다음 확인에 같은 키로 다시)");
             throw e;
         }
