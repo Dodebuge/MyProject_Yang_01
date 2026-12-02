@@ -27,6 +27,7 @@ VS Code는 Gradle for Java 확장으로 가져오거나, `run.sh`를 `JAVA_OPTS=
 3. `-XX:TieredStopAtLevel=1`: JIT를 가볍게 해서 시작을 줄임. 끄려면 `JAVA_OPTS="" ./run.sh`
 
 리눅스 서비스 등록은 [deploy/README.md](../deploy/README.md)의 "방법 A"와 `deploy/kb-openapi-spring.service`를 보세요.
+컨테이너·쿠버네티스(k3d) 배포와 Prometheus·Grafana 모니터링은 [k8s/README.md](../k8s/README.md)를 보세요.
 
 ## 구조 (Spring 방식)
 

@@ -1,0 +1,14 @@
+# kube-prometheus-stack(helm 릴리스 이름 mon) 설치 뒤: kubectl -n trader apply -f k8s/servicemonitor.yaml
+# release: mon 라벨이 있어야 그 Prometheus가 이 ServiceMonitor를 고름
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: trader
+  labels: { release: mon }
+spec:
+  selector:
+    matchLabels: { app: trader }
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 15s

@@ -1,0 +1,73 @@
+# kubectl -n trader apply -f k8s/trader.yaml   (Secret broker-keys를 먼저 만듦: k8s/README.md)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: trader-config
+data:
+  KB_DATA_DIR: /data
+  TZ: Asia/Seoul
+  JAVA_OPTS: "-XX:MaxRAMPercentage=70"
+---
+# SQLite(kb.db·trader.db …)를 파드가 다시 떠도 유지. k3s 기본 local-path
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: trader-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 2Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trader
+  labels: { app: trader }
+spec:
+  # 주문을 내는 서버: 파드는 항상 1개. RollingUpdate면 잠깐 2개가 떠서 주문이 두 번 나갈 수 있음
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: trader }
+  template:
+    metadata:
+      labels: { app: trader }
+    spec:
+      securityContext:
+        fsGroup: 10001   # /data(PVC)에 이미지의 app 사용자가 쓸 수 있게
+      containers:
+        - name: trader
+          image: trader:0.1
+          imagePullPolicy: IfNotPresent   # k3d image import로 넣은 이미지
+          ports:
+            - { name: http, containerPort: 8080 }
+          envFrom:
+            - configMapRef: { name: trader-config }
+            - secretRef: { name: broker-keys }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 768Mi }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: trader-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: trader
+  labels: { app: trader }
+spec:
+  selector: { app: trader }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

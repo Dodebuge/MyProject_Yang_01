@@ -34,6 +34,8 @@ repositories {
 dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core'   // Volume·Russell의 KB 동시 조회 (Values.parallelIO)
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'   // k8s 프로브 /actuator/health/{liveness,readiness}
+    implementation 'io.micrometer:micrometer-registry-prometheus'          // /actuator/prometheus (k8s/servicemonitor.yaml)
     implementation 'org.springframework.boot:spring-boot-starter-jdbc' // SQLite(kb.db·kosdaq.db 등)·MySQL: JdbcTemplate, @Transactional
     implementation 'com.google.code.gson:gson'                        // KB 응답 읽기
     implementation 'org.xerial:sqlite-jdbc'

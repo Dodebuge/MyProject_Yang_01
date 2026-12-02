@@ -1,0 +1,15 @@
+# 키·DB·빌드 산출물은 이미지에 넣지 않음 (키는 k8s Secret으로만)
+.env*
+.git
+**/__pycache__
+*.db
+*.db-*
+last_api
+access_log
+certs
+spring-app/build
+spring-app/.gradle
+spring-app/target
+spring-app/slo-monitor/build
+deploy/tomcat-proxy/kb.war
+docs/*.png
