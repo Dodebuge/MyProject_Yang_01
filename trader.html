@@ -60,7 +60,7 @@ input[type="number"] { width: 130px; }
 .switch .state { font-size: 18px; font-weight: 650; }
 .state.on { color: var(--up); }
 .warn { background: var(--warn-bg); border-color: color-mix(in srgb, var(--up) 40%, transparent); }
-#toggle.on { background: var(--up); color: #fff; border-color: transparent; font-weight: 650; }
+#toggle.on, #scalp-toggle.on { background: var(--up); color: #fff; border-color: transparent; font-weight: 650; }
 .danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; }
 .kv span:nth-child(odd) { color: var(--muted); }
@@ -108,6 +108,14 @@ td { padding: 7px 6px; border-top: 1px solid var(--grid); vertical-align: top; }
         <p class="sub">켜면 <b>토스 계좌로 실제 주문</b>합니다. 끄면 새 매수만 멈추고, 이미 산 종목의 익절·손절·장마감 매도는 계속합니다.</p>
       </div>
       <button id="toggle">켜기</button>
+    </div>
+    <div class="switch" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--grid)">
+      <div>
+        <div class="state" id="scalp-state">—</div>
+        <p class="sub" id="scalp-phase"></p>
+        <p class="sub">위 스위치와 <b>따로</b> 켜고 끕니다. 코스닥 종목을 1분마다 골라 실제 주문합니다. 끄면 새 매수와 이평 매도를 멈추고, 이미 산 종목의 익절·손절·장마감 매도는 계속합니다.</p>
+      </div>
+      <button id="scalp-toggle" disabled>켜기</button>
     </div>
   </section>
 
@@ -212,11 +220,18 @@ function render() {
   const c = S.config, on = c.enabled;
   $("#updated").textContent = S.configured ? `${new Date().toLocaleTimeString("ko-KR")} 기준 · ${S.tickSeconds}초마다 확인` : "";
   if (!S.configured) showError("토스 API 키가 없어 꺼져 있습니다. 서버 .env에 TOSS_OPENAPI_CLIENT_ID·TOSS_OPENAPI_CLIENT_SECRET을 넣고 다시 시작하세요.");
-  $("#state").textContent = on ? "자동매매 켜짐 (실제 주문)" : "자동매매 꺼짐";
+  $("#state").textContent = on ? "기본 자동매매 켜짐 (실제 주문)" : "기본 자동매매 꺼짐";
   $("#state").className = `state ${on ? "on" : ""}`;
   $("#toggle").textContent = on ? "끄기" : "켜기";
   $("#toggle").className = on ? "" : "on";
   $("#toggle").disabled = !S.configured;
+  const so = c.scalp.enabled, sp = c.scalp.params;
+  $("#scalp-state").textContent = so ? "단타 켜짐 (실제 주문)" : "단타 꺼짐";
+  $("#scalp-state").className = `state ${so ? "on" : ""}`;
+  $("#scalp-phase").textContent = `${S.scalp.phase} · 한 번에 ${money("KR", sp.amount)}, 보유 한도 ${money("KR", sp.budget)}`;
+  $("#scalp-toggle").textContent = so ? "끄기" : "켜기";
+  $("#scalp-toggle").className = so ? "" : "on";
+  $("#scalp-toggle").disabled = !S.configured;
   $("#cutoffMin").textContent = S.cutoffMinutes;
   renderAccount(S.account);
   if (!dirty) fillConfig(c);
@@ -312,6 +327,11 @@ $("#toggle").onclick = async () => {
   const on = !S.config.enabled;
   if (on && !confirm("자동매매를 켭니다. 토스 계좌로 실제 주문이 나갑니다.\n\n설정을 확인했나요? (익절·손절 %, 하루 최대 매수금액, 최대 종목 수, 직접 고른 종목, 시그널 자동 매수)")) return;
   if (await send({ action: "config", config: { ...readConfig(), enabled: on } }, on ? "켰습니다" : "껐습니다")) dirty = false;
+};
+$("#scalp-toggle").onclick = () => {
+  const on = !S.config.scalp.enabled, p = S.config.scalp.params;
+  if (on && !confirm(`단타 전략을 켭니다. 토스 계좌로 실제 주문이 나갑니다.\n\n한 번에 ${money("KR", p.amount)} · 보유 한도 ${money("KR", p.budget)} · 익절 ${p.tp}% · 손절 ${p.sl}% · 하루 손실 ${money("KR", p.dayLoss)}이면 새 매수 멈춤`)) return;
+  send({ action: "config", config: { scalp: { enabled: on } } });
 };
 $("#save").onclick = async () => { if (await send({ action: "config", config: readConfig() }, `저장했습니다 ${new Date().toLocaleTimeString("ko-KR")}`)) dirty = false; };
 document.querySelectorAll("#tp,#sl,#KR-budget,#KR-max,#KR-auto,#US-budget,#US-max,#US-auto").forEach(el => el.oninput = () => { dirty = true; $("#saved").textContent = "저장하지 않은 변경이 있습니다"; perStock(); });
