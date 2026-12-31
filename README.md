@@ -66,10 +66,10 @@ cd spring-app;
 | `me.html` | 내정보: 보유 종목 현황 + 정기 구매 + 최근 1달 거래내역 + 배당 내역 |
 | `deploy/` | 리눅스 서버 배포: Tomcat 10 프록시 WAR + Python 서버 systemd 서비스 ([deploy/README.md](deploy/README.md)) |
 | `spring-app/` | Spring Boot 버전(Java·Kotlin), 내장 Tomcat 실행 JAR ([spring-app/README.md](spring-app/README.md)). 예전 Tomcat WAR 버전(`java-app/`)은 여기로 합쳤습니다 |
-| `../toss_openapi_sample/` | 같은 화면을 토스증권 OpenAPI로 만든 버전 ([toss_openapi_sample/README.md](../toss_openapi_sample/README.md), 리눅스 테스트 방법 포함) |
+| `toss_openapi_sample/` | 같은 화면을 토스증권 OpenAPI로 만든 버전 ([toss_openapi_sample/README.md](toss_openapi_sample/README.md), 리눅스 테스트 방법 포함) |
 | `heatmap.py` / `heatmap.html` | 국내·미국 섹터 히트맵 (같은 서버의 `/heatmap`) |
 
-## 실행
+## Python 시세 조회 예제 실행
 
 ```bash
 pip install -r requirements.txt
@@ -302,7 +302,7 @@ http://localhost:8000/volume?market=russell (거래량 페이지 위쪽의 **러
   - 후보는 5분 기록에서 전날 같은 시각 대비 거래량이 +prevVol% 이상인 종목이고, 후보·보유 종목의 오늘 KB 1분봉(4개씩 동시에)으로 판단합니다. 첫 매수 조건은 1분봉 시뮬레이션(`/api/kosdaq-scalp`, 이평 타기)과 같습니다.
   - 익절·손절 %는 5초마다 현재가로 확인해 시장가. 한 번에 `amount`원, 들고 있는 단타 매수 금액 합계는 `budget`원까지.
   - 그날 단타 실현 손익(비용 뺀 추정)이 +`dayStop`원 이상 또는 −`dayLoss`원 이하가 되면 그날 새 매수를 멈춥니다(보유분은 계속 팖). 같은 종목은 하루 한 번만(시뮬레이션의 익절 뒤 재매수는 하지 않음).
-- **안전장치**: 같은 종목은 시장별 하루 한 번만 매수. 주문마다 `clientOrderId`(같은 키는 같은 주문)로 응답을 못 받아 다시 보내도 두 번 체결되지 않음.
+- **안전장치**: 같은 종목은 시장별 하루 한 번만 매수. 주문마다 `clientOrderId`를 붙여, 10분 안에 같은 키로 다시 보내면 두 번 체결되지 않음 (9분까지만 재전송).
   같은 데이터 폴더를 쓰는 서버가 여러 개여도 `trader.db`의 임대로 한 프로세스만 주문. 휴장·장 시간은 토스 장 운영 정보(`/market-calendar`)로 판단.
 - 5초마다 시세 1번 + 체결 확인. 설정·매수 대상·매매·기록은 `trader.db`(git에 올리지 않음).
 - **터미널 로그**: 주문을 보낼 때마다 요청(매수·매도, 종목, 수량, 주문 키), 결과(접수 주문번호 / 거절 코드·사유 / 응답 없음),
