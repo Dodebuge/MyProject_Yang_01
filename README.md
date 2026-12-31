@@ -1,8 +1,52 @@
-# KB증권 OpenAPI 샘플 (Python)
+# 자동매매 서버
 
-- **Docker · k3s 배포와 모니터링:** [k8s/README.md](k8s/README.md) — replicas 1 + Recreate로 중복 주문 방지, readiness로 준비된 파드만 투입, Prometheus · Grafana
+증권사 OpenAPI로 시세를 받아 실제 계좌에 주문하는 개인 프로젝트입니다.
+응답을 받지 못한 주문이 두 번 체결되지 않게 하는 데 가장 신경 썼습니다.
+AI 코딩 도구를 활용해 만들었습니다.
 
-[kbsecurities/kb-openapi](https://github.com/kbsecurities/kb-openapi)의 `example/python` 호출 방식을 따라 만든 시세 조회 예제입니다.
+- **시세:** KB증권, 토스증권 OpenAPI
+- **주문:** 토스증권 OpenAPI
+- **기술:** Java, Kotlin, Spring Boot, SQLite, Docker, GitHub Actions
+
+## 주문 처리 흐름
+
+```mermaid
+flowchart LR
+  A[5초마다 확인] --> B{주문 담당 서버인가}
+  B -- 아니오 --> C[기다림]
+  B -- 예 --> D[주문 전송]
+  D --> E{응답을 받았나}
+  E -- 예 --> F[체결 확인]
+  E -- "아니오, 9분 이내" --> D
+  E -- "아니오, 9분 초과" --> G[사람이 확인하도록 기록]
+```
+
+9분을 넘긴 매수는 실패로 기록하고 그날 다시 사지 않습니다. 매도는 보유 상태로 되돌리고, 다시 팔 때 판매 가능 수량부터 확인합니다.
+
+## 중복 주문을 막는 방법
+
+| 상황 | 처리 | 테스트 |
+| --- | --- | --- |
+| 주문 응답을 받지 못함 | 같은 `clientOrderId`로 9분까지만 다시 보냄. 증권사가 같은 키를 10분 동안 한 주문으로 처리하기 때문 | `resendsWithSameKeyWhenResponseIsLost` |
+| 서버가 여러 대 실행됨 | `trader.db`의 임대를 가진 한 프로세스만 주문 | `onlyOneServerTradesWithSameDb` |
+| 새 버전 배포 | 코스닥 장중에는 기다렸다가 장 마감 뒤 배포 | - |
+
+- 주문 코드: [Trader.java](spring-app/src/main/java/kb/app/Trader.java)
+- 테스트: [TraderTest.java](spring-app/src/test/java/kb/app/TraderTest.java) (가짜 증권사 API 사용)
+- 배포: [deploy-jetson.yml](.github/workflows/deploy-jetson.yml), [Docker · k3s 구성](k8s/README.md)
+- 운영 기준: [SLO / SLI](#slo--sli)
+
+## 테스트 실행
+
+```bash
+cd spring-app;
+./gradlew test;
+```
+
+---
+
+아래는 화면과 기능별 상세 설명입니다. 시세 조회 부분은
+[kbsecurities/kb-openapi](https://github.com/kbsecurities/kb-openapi)의 Python 예제를 참고했습니다.
 
 ## 파일
 
